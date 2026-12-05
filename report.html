@@ -15,9 +15,13 @@
 try { if (new URLSearchParams(location.search).get('embed') === 'dzy' && window.parent !== window) document.documentElement.classList.add('emb'); } catch (e) {}
 /* 管理系統新外觀（2026-11-16）：嵌入且網址帶 ui=new 時換色票（CSS html.emb.ui-new） */
 try { if (document.documentElement.classList.contains('emb') && /(?:^|[?&])ui=new(?:&|#|$)/.test(location.search)) document.documentElement.classList.add('ui-new'); } catch (e) {}
+/* 字體大小（2026-12-05）：只有嵌入時才認；管理系統開頁時網址帶 fz=1|2|3（沒帶＝標準），開著之後收 postMessage {type:'dzy-fz', fz}（見下方 message 監聽）。
+   獨立網址（沒有 html.emb）不寫 data-fz，CSS 也只認 html.emb[data-fz]，永遠標準。 */
+try { if (document.documentElement.classList.contains('emb')) { var fzm = /(?:^|[?&])fz=([123])(?:&|#|$)/.exec(location.search); document.documentElement.setAttribute('data-fz', fzm ? fzm[1] : '1'); } } catch (e) {}
 </script>
 <style>
 :root{
+  --fz:1; --fz-tbl:1;   /* 字體大小倍率（2026-12-05 第 2 批）：標準 1／大 1.15／特大 1.3；密集表格 --fz-tbl 特大停在 1.15 */
   color-scheme:light;
   --bg:#f3f5f8; --panel:#fff; --head:#e9edf3; --line:#e2e8f0; --ink:#28323e; --dim:#7c8b9d;
   --accent:#3a72b5; --accent-soft:rgba(58,114,181,.10); --brand:#d2542f;
@@ -26,10 +30,17 @@ try { if (document.documentElement.classList.contains('emb') && /(?:^|[?&])ui=ne
 /* 管理系統新外觀（2026-11-16）：Apple 淺灰底＋Apple 藍；只在嵌入＋ui=new 生效 */
 html.emb.ui-new{--bg:#f5f5f7; --head:#fafafa; --line:#e5e5ea; --ink:#1d1d1f; --dim:#6e6e73; --accent:#0066cc; --accent-soft:rgba(0,102,204,.10); --danger:#d70015; --shadow:0 1px 2px rgba(0,0,0,.04)}
 html.emb.ui-new body{-webkit-font-smoothing:antialiased}
+/* 字體大小（2026-12-05）：只有「嵌在管理系統裡」（html.emb）才會有 data-fz；獨立網址永遠標準。
+   做法＝每個字級寫成 calc(原本px * var(--fz))，標準（1）算出來與原本逐像素相同；間距、欄寬照舊。 */
+html.emb[data-fz="2"]{--fz:1.15;--fz-tbl:1.15}
+html.emb[data-fz="3"]{--fz:1.3;--fz-tbl:1.15}
+table{--fz:var(--fz-tbl)}   /* 密集表格（月報、調撥矩陣、品項記憶）：特大停在大 */
+@media print{:root,html.emb[data-fz]{--fz:1!important;--fz-tbl:1!important}}   /* 列印固定標準 */
 @media (min-width:861px){html.emb.ui-new .wrap{max-width:none}}   /* 電腦版滿版（2026-11-16） */
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);padding:28px 20px 80px;
-     font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Segoe UI",sans-serif}
+     font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Segoe UI",sans-serif;
+     font-size:calc(15px * var(--fz))}
 .wrap{max-width:1080px;margin:0 auto}
 /* 標題區給一層底色：一悟的 logo 是白底，放在純白／太淺的底上會整塊消失 */
 header{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;
@@ -37,17 +48,17 @@ header{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wra
 .logos{display:flex;align-items:center;gap:9px}
 /* 不加白底、不留 padding、不畫框（Eason 2026-07-29：外框不要有白邊）；cover 裁滿避免 contain 露底色縫 */
 .logos img{height:34px;width:34px;object-fit:cover;display:block;border-radius:8px}
-h1{font-size:19px;margin:0;letter-spacing:.03em}
+h1{font-size:calc(19px * var(--fz));margin:0;letter-spacing:.03em}
 h1 b{color:var(--dim);font-weight:400;margin:0 -1px}
-header p{margin:0;color:var(--dim);font-size:13px}
-.back{margin-left:auto;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;
+header p{margin:0;color:var(--dim);font-size:calc(13px * var(--fz))}
+.back{margin-left:auto;font-size:calc(13px * var(--fz));font-weight:600;color:var(--accent);text-decoration:none;
       border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--panel)}
 .back:hover{background:var(--accent-soft)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:var(--shadow)}
-h2{font-size:13px;font-weight:700;color:var(--dim);letter-spacing:.08em;margin:0 0 16px}
-h3{font-size:14px;margin:22px 0 10px}
-label{display:block;font-size:12px;color:var(--dim);margin-bottom:5px}
-input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);
+h2{font-size:calc(13px * var(--fz));font-weight:700;color:var(--dim);letter-spacing:.08em;margin:0 0 16px}
+h3{font-size:calc(14px * var(--fz));margin:22px 0 10px}
+label{display:block;font-size:calc(12px * var(--fz));color:var(--dim);margin-bottom:5px}
+input,select{width:100%;font:inherit;font-size:calc(15px * var(--fz));color:var(--ink);background:var(--bg);
   border:1px solid var(--line);border-radius:9px;padding:9px 11px}
 input:focus,select:focus{outline:none;border-color:var(--accent)}
 .row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
@@ -59,15 +70,15 @@ input:focus,select:focus{outline:none;border-color:var(--accent)}
 button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:10px 18px;
        background:var(--accent);color:#fff;font-weight:600;white-space:nowrap}
 button.line{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
-button.sm{padding:5px 11px;font-size:13px;font-weight:500}
+button.sm{padding:5px 11px;font-size:calc(13px * var(--fz));font-weight:500}
 button:disabled{opacity:.45;cursor:default}
-.msg{border-radius:10px;padding:11px 14px;font-size:14px;margin:14px 0 0;display:none}
+.msg{border-radius:10px;padding:11px 14px;font-size:calc(14px * var(--fz));margin:14px 0 0;display:none}
 .msg.ok{display:block;background:rgba(46,168,106,.12);border:1px solid var(--done);color:var(--done)}
 .msg.err{display:block;background:rgba(214,69,69,.12);border:1px solid var(--danger);color:var(--danger)}
 .scroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:10px}
-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:calc(13px * var(--fz));white-space:nowrap}
 th,td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line)}
-th{background:var(--bg);color:var(--dim);font-weight:600;font-size:12px;position:sticky;top:0}
+th{background:var(--bg);color:var(--dim);font-weight:600;font-size:calc(12px * var(--fz));position:sticky;top:0}
 tr:last-child td{border-bottom:0}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.total td{font-weight:700;background:var(--accent-soft)}
@@ -75,7 +86,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
 /* 調撥矩陣 */
 .mtx th.rowh{text-align:left;background:var(--bg);position:sticky;left:0;z-index:1;font-weight:600;color:var(--ink)}
 .mtx td.mx b{display:block;font-weight:700}
-.mtx td.mx i{display:block;font-style:normal;font-size:11px;color:var(--dim);margin-top:1px}
+.mtx td.mx i{display:block;font-style:normal;font-size:calc(11px * var(--fz));color:var(--dim);margin-top:1px}
 .mtx td.mx{background:var(--accent-soft)}
 .mtx td.mx0{color:var(--line)}
 .mtx td.mx a{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:700}
@@ -85,68 +96,68 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
 .pop.hide{display:none}
 .pop .box{background:var(--panel);border-radius:16px;padding:20px;max-width:360px;width:100%;
           box-shadow:0 12px 40px rgba(20,30,45,.25)}
-.pop h4{margin:0 0 4px;font-size:16px}
-.pop .sub{color:var(--dim);font-size:13px;margin-bottom:14px}
-.pop dl{display:grid;grid-template-columns:1fr auto;gap:9px 12px;margin:0 0 16px;font-size:15px}
+.pop h4{margin:0 0 4px;font-size:calc(16px * var(--fz))}
+.pop .sub{color:var(--dim);font-size:calc(13px * var(--fz));margin-bottom:14px}
+.pop dl{display:grid;grid-template-columns:1fr auto;gap:9px 12px;margin:0 0 16px;font-size:calc(15px * var(--fz))}
 .pop dt{color:var(--dim)}
 .pop dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .pop dl .ln{grid-column:1/-1;border-top:1px solid var(--line);margin:2px 0}
 a.flow{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:600}
-.note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.65}
+.note{font-size:calc(12px * var(--fz));color:var(--dim);margin-top:10px;line-height:1.65}
 .hide{display:none}
 /* ── 嵌入模式（管理系統 → 財務部門 → 調撥管理）：藏標題區與密碼閘 ── */
 .emb header,.emb #gate{display:none}
 .emb body{padding-top:16px}
 /* ── 卡關總覽（從門市版 index.html 搬來，唯讀；只在嵌入模式出現）── */
-.none{color:var(--dim);font-size:13.5px;padding:6px 0}
-.pill{margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:4px 11px;color:#fff;white-space:nowrap}
+.none{color:var(--dim);font-size:calc(13.5px * var(--fz));padding:6px 0}
+.pill{margin-left:auto;font-size:calc(12px * var(--fz));font-weight:700;border-radius:999px;padding:4px 11px;color:#fff;white-space:nowrap}
 .ovnums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .ovnums>div{background:var(--head);border-radius:10px;padding:9px 4px;text-align:center}
-.ovnums b{display:block;font-size:21px;line-height:1.25}
-.ovnums span{font-size:11px;color:var(--dim)}
+.ovnums b{display:block;font-size:calc(21px * var(--fz));line-height:1.25}
+.ovnums span{font-size:calc(11px * var(--fz));color:var(--dim)}
 .ovnums>div.hot b{color:var(--danger)}
 /* 兩行式：第一行單號＋標籤、第二行「A → B」＋金額（一行塞四樣東西會把調入方擠掉） */
 .ovrow{display:block;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .ovrow:last-child{border-bottom:0}
 .ovrow .l1{display:flex;gap:8px;align-items:center}
 .ovrow .l2{display:flex;gap:8px;align-items:baseline;margin-top:2px}
-.ovrow .no{font-weight:600;font-size:13px}
-.ovrow .way{color:var(--dim);font-size:12.5px;flex:1;min-width:0}
-.ovrow .amt{font-size:12.5px;color:var(--dim);white-space:nowrap}
+.ovrow .no{font-weight:600;font-size:calc(13px * var(--fz))}
+.ovrow .way{color:var(--dim);font-size:calc(12.5px * var(--fz));flex:1;min-width:0}
+.ovrow .amt{font-size:calc(12.5px * var(--fz));color:var(--dim);white-space:nowrap}
 .ovnode{padding:11px 0;border-bottom:1px solid var(--line)}
 .ovnode:last-child{border-bottom:0}
-.ovnode .hd{font-weight:600;font-size:14.5px}
-.ovnode .sub{color:var(--dim);font-size:12.5px;padding:3px 0 2px}
-.ovfeed{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.ovnode .hd{font-weight:600;font-size:calc(14.5px * var(--fz))}
+.ovnode .sub{color:var(--dim);font-size:calc(12.5px * var(--fz));padding:3px 0 2px}
+.ovfeed{padding:8px 0;border-bottom:1px solid var(--line);font-size:calc(13px * var(--fz));cursor:pointer}
 .ovfeed:last-child{border-bottom:0}
-.ovfeed .t{color:var(--dim);font-size:12px}
+.ovfeed .t{color:var(--dim);font-size:calc(12px * var(--fz))}
 /* 單據唯讀明細彈窗（寬版） */
 .pop .box.wide{max-width:680px;max-height:86vh;overflow:auto}
 /* 嵌入時 iframe 比手機螢幕高，置中會把關閉鈕推到螢幕外：改靠上、矮一點 */
 .emb .pop{align-items:flex-start}
 .emb .pop .box.wide{max-height:70vh}
-.pop .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px;margin:0 0 6px}
+.pop .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:calc(14px * var(--fz));margin:0 0 6px}
 .pop .kv dt{color:var(--dim)}
 .pop .kv dd{margin:0;text-align:left;font-weight:500}
-.pop .logs{font-size:12.5px}
+.pop .logs{font-size:calc(12.5px * var(--fz))}
 .pop .logs div{border-top:1px solid var(--line);padding:7px 0;color:var(--dim)}
 .pop .logs div:first-child{border-top:0}
 /* 品項類別設定（2026-11-17）：一列一類，手機上名稱欄可縮、按鈕換行不擠壓名稱 */
 .cats{display:grid;gap:8px;margin-top:12px}
 .catrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
 .catrow.off{background:var(--bg)}
-.catrow .code{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.catrow .code{font-size:calc(12px * var(--fz));color:var(--dim);font-variant-numeric:tabular-nums}
 .catrow input{width:100%;min-width:0}
-.catrow .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;background:rgba(46,168,106,.12);color:var(--done)}
+.catrow .st{font-size:calc(12px * var(--fz));font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;background:rgba(46,168,106,.12);color:var(--done)}
 .catrow.off .st{background:var(--head);color:var(--dim)}
 .catrow .ops{grid-column:2 / -1;display:flex;gap:6px;flex-wrap:wrap}
 @media (min-width:700px){.catrow{grid-template-columns:34px minmax(0,1fr) auto auto}.catrow .ops{grid-column:auto;order:3}.catrow .st{order:4}}
 .catnew{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .catnew input{flex:1;min-width:160px}
-.catrow .pnl{font-size:12.5px;color:var(--dim);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.catrow .pnl select{padding:4px 8px;font-size:13px;width:auto}
+.catrow .pnl{font-size:calc(12.5px * var(--fz));color:var(--dim);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.catrow .pnl select{padding:4px 8px;font-size:calc(13px * var(--fz));width:auto}
 .catnew select{width:auto;min-width:150px}
-.catlog{margin-top:12px;font-size:12.5px;color:var(--dim);display:grid;gap:3px;font-variant-numeric:tabular-nums}
+.catlog{margin-top:12px;font-size:calc(12.5px * var(--fz));color:var(--dim);display:grid;gap:3px;font-variant-numeric:tabular-nums}
 .pop .logs b{color:var(--ink);font-weight:600}
 </style>
 </head>
@@ -277,6 +288,17 @@ function restoreResult(r) {
   if (r.code === 'PIN_LOCKED') out.error = '調撥系統的會計密碼被連續輸錯，暫時鎖住約 10 分鐘，請稍後按「重試」；一直這樣請聯絡 Eason。';
   return out;
 }
+// 字體大小（2026-12-05）：1＝標準、2＝大、3＝特大；不合法一律當標準。倍率寫在 CSS（html.emb[data-fz]）。
+// 同步把網址的 fz= 改成目前值（1 就拿掉），這樣這頁自己重新載入時不會跳回開頁時的舊大小。
+function applyFz(v) {
+  const n = (v === 1 || v === 2 || v === 3) ? v : (v === '1' || v === '2' || v === '3') ? Number(v) : 1;
+  document.documentElement.setAttribute('data-fz', String(n));
+  try {
+    const u = new URL(location.href);
+    if (n === 1) u.searchParams.delete('fz'); else u.searchParams.set('fz', String(n));
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  } catch (_) { /* 網址同步失敗不影響畫面 */ }
+}
 function embedPost(action, payload) {
   return new Promise((resolve) => {
     const id = 'tr' + (++CALL_SEQ) + '_' + Math.random().toString(36).slice(2, 8);
@@ -294,6 +316,7 @@ function embedPost(action, payload) {
 window.addEventListener('message', (e) => {
   if (!EMBED || e.origin !== PARENT_ORIGIN || e.source !== window.parent) return;
   const m = e.data;
+  if (m && typeof m === 'object' && m.type === 'dzy-fz' && (m.v === undefined || m.v === 1)) { applyFz(m.fz); return; }   // 字體大小：約定訊息不帶 v，帶 v:1 也收
   if (!m || typeof m !== 'object' || m.v !== 1) return;
   if (m.type === 'dzy-transfer-result') {
     const w = PENDING[m.id];
