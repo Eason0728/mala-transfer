@@ -201,6 +201,9 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;st
 .msg a{color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .empty{text-align:center;color:var(--dim);padding:56px 24px;font-size:14px}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.editbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;border:1px dashed var(--line);border-radius:11px;font-size:14px}
+.editbar[hidden]{display:none}
+.editbar .btn{width:auto;flex:0 0 auto;min-height:44px;padding:10px 16px;font-size:15px}
 .note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.6}
 
 /* ── 單據詳情 ───────────────────────────────────────── */
@@ -396,6 +399,12 @@ nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;st
     <!-- ① 開單 -->
     <section class="page on" id="p-new">
       <div class="msg" id="msg"></div>
+
+      <!-- 編輯既有草稿時才出現；不動後端那張草稿，只讓這支手機回到空白新單（不需要網路） -->
+      <div class="editbar" id="editBar" hidden>
+        <span>正在編輯 <b id="editNo"></b></span>
+        <button type="button" class="btn line" id="abandonBtn">放棄編輯，開新單</button>
+      </div>
 
       <div class="card">
         <h2>單據資訊</h2>
@@ -866,6 +875,81 @@ function lockWhenEditing() {
   $('from').disabled = true;
   $('date').disabled = on;
   $('saveBtn').textContent = on ? '更新草稿' : '存草稿';
+  $('editBar').hidden = !on;
+  $('editNo').textContent = editingNo;
+}
+
+$('abandonBtn').onclick = () => {
+  const no = editingNo;
+  if (!no) return;
+  if (!confirm(`放棄編輯 ${no}？\n\n這張草稿不會被刪掉、也不會被改（到「待辦」或「查單」還找得到），但你在這個畫面改過、還沒存的內容會清掉。`)) return;
+  resetForm();
+  say('ok', `已放棄編輯，換成空白新單。<b>${esc(no)}</b> 沒有動，到「待辦」或「查單」還找得到。`);
+};
+
+/**
+ * 編輯中的單還是不是草稿？（2026-12-14，一悟竹北現場：手機卡在已刪除的單、開不了新單）
+ * editingNo 連同表單內容存在 localStorage、開頁面時原樣還原；那張單若已在別台被刪除／出貨，
+ * 或同一支手機在詳情頁出貨／刪除了它，表單仍是「更新草稿」，存檔永遠被後端擋（BAD_STATE），
+ * 而 resetForm() 只有存檔成功才呼叫 → 開不了新單。所以：開頁面、切到「開單」、從背景回來、
+ * 存檔被擋時都對一次單據現況，不是草稿了就脫離編輯模式。
+ * 斷網或其他錯誤（含登入失效）一律不動——只在後端明確說「不是草稿／不存在」才處理。
+ */
+let RECONCILING = false;
+async function reconcileEditing() {
+  const no = editingNo;
+  if (!no || RECONCILING || !auth() || isAdmin()) return;
+  RECONCILING = true;
+  try {
+    let res;
+    try { res = await post('getDoc', { '單號': no }); } catch (_) { return; }
+    if (editingNo !== no) return;                         // 等待期間同仁已經換了別張
+    if (res.ok && res.data.doc['狀態'] === '草稿') return;
+    if (!res.ok && res.code !== 'NOT_FOUND') return;
+    leaveEditing(no, res.ok ? res.data : null);
+  } finally { RECONCILING = false; }
+}
+
+/**
+ * 表單內容跟後端那張單一模一樣（同仁沒改過任何字）→ 沒有東西會遺失。
+ * 比的是 readForm 收的每一欄：調入方、調撥日期、預計到貨日、備註，與每個品項的
+ * 名稱／規格／單位／單價／數量／類別（照代碼，雙方都沒代碼才比名稱）。
+ * 調出方與打包人是登入身分決定的（欄位鎖住／綁名字），不算同仁填的內容。
+ */
+function sameAsServer(f, data) {
+  const d = data.doc, its = data.items || [];
+  const n = (v) => (v === '' || v == null ? '' : String(Number(v)));
+  const day = (v) => String(v == null ? '' : v).slice(0, 10);
+  if (f.to !== d['調入方'] || (f.note || '').trim() !== String(d['備註'] || '').trim()) return false;
+  if (day(f.date) !== day(d['調撥日期']) || day(f.eta) !== day(d['預計到貨日'])) return false;
+  if (f.items.length !== its.length) return false;
+  return f.items.every((i, k) => {
+    const r = its[k], rc = String(r['類別代碼'] || '');
+    const sameCat = (i.catCode && rc) ? i.catCode === rc : (i.cat || '') === String(r['類別'] || '');
+    return i.name === String(r['品項名稱']) && n(i.price) === n(r['調撥單價']) && n(i.qty) === n(r['應撥數量']) &&
+      (i.spec || '') === String(r['規格'] || '') && (i.unit || '') === String(r['單位'] || '') && sameCat;
+  });
+}
+
+/**
+ * 脫離「編輯 no」：沒改過 → 清空成空白新單（那張單在查單裡還看得到）；
+ * 同仁改過 → 內容原封留著、當成新單的草稿（調撥日期與預計到貨日照原值，欄位的鎖解開）。
+ * ⚠️ 日期**不可**自動改成今天：門市會補開舊日期的單，改了金額會跑到別的月份（Eason 2026-12-14）；
+ * 改以提示請同仁確認。
+ */
+function leaveEditing(no, data) {
+  const f = readForm();
+  const state = data ? data.doc['狀態'] : '不存在';
+  const why = state === '已刪除' ? '已被刪除' : state === '不存在' ? '找不到了' : '已經' + state + '，不能再編輯';
+  if (data && sameAsServer(f, data)) {
+    resetForm();
+    say('ok', `原本編輯的 <b>${esc(no)}</b> ${why}，已幫你換成空白新單。那張單到「查單」還找得到。`);
+    return;
+  }
+  f.editingNo = '';
+  fillForm(f);
+  saveLocal();
+  say('ok', `原本編輯的 <b>${esc(no)}</b> ${why}。你剛填的內容我留著了，現在按「存草稿」會開成一張新單。<br>調撥日期是 <b>${esc(f.date)}</b>，請確認。`);
 }
 
 // ── 漏填檢查 ──────────────────────────────────────────
@@ -1055,7 +1139,15 @@ async function save() {
   }
   sb.disabled = false; sb.textContent = sbOld;
 
-  if (!res.ok) { saveLocal(); return say('err', res.error + '　<small>[' + res.code + ']</small>'); }
+  if (!res.ok) {
+    saveLocal();
+    // 編輯中的單已不是草稿（別台刪了／出貨了）：對一次現況、脫離編輯模式，不要讓同仁卡死在「更新草稿」
+    if (editingNo && (res.code === 'BAD_STATE' || res.code === 'NOT_FOUND')) {
+      await reconcileEditing();
+      if (!editingNo) return;
+    }
+    return say('err', res.error + '　<small>[' + res.code + ']</small>');
+  }
 
   const no = res.data['單號'];
   await refreshMemory();
@@ -1351,6 +1443,7 @@ function gotoPage(p) {
   window.scrollTo(0, 0);
   if (p === 'todo') loadTodo();
   if (p === 'admin') loadOverview();
+  if (p === 'new') reconcileEditing();
 }
 document.querySelectorAll('nav button').forEach((b) => { b.onclick = () => gotoPage(b.dataset.p); });
 // ── 單據卡片列表（T4-2 / T4-3）────────────────────────
@@ -1698,6 +1791,10 @@ $('cpBtn').onclick = async () => {
   routeGate(false);
 })();
 
+// 從背景回來（手機切 app、瀏覽器返回快取）也對一次：頁面沒重載，editingNo 是舊的
+window.addEventListener('pageshow', () => reconcileEditing());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reconcileEditing(); });
+
 /**
  * 三關都過之後才做的事：把身分套進畫面。
  * 調出方鎖成登入的店——留著可改就等於沒鎖（spec §5.2）。
@@ -1734,6 +1831,7 @@ function enterApp() {
   // 開機時的 bootstrap 是登入前打的（沒憑證 → items 是空陣列，spec §讀取憑證）；
   // 這裡登入完拿到 token 了，重打一次才有真正的品項記憶可以帶出候選清單（Eason 2026-07-31）
   refreshMemory();
+  reconcileEditing();   // 手機上次留下「編輯中」的單，可能已在別台刪除／出貨
   checkOverdue();   // 逾期橫幅：非同步查，查失敗就靜默，不擋登入流程（Eason 2026-07-31）
 }
 </script>
