@@ -108,29 +108,96 @@ a.flow{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:
 /* ── 嵌入模式（管理系統 → 財務部門 → 調撥管理）：藏標題區與密碼閘 ── */
 .emb header,.emb #gate{display:none}
 .emb body{padding-top:16px}
-/* ── 卡關總覽（從門市版 index.html 搬來，唯讀；只在嵌入模式出現）── */
+/* ── 調撥總覽（2026-12-22 財務三功能 ③ 改版：照收支管理同一套——淺灰底白卡、工具列一排、上排數字格、左清單右操作卡；只在嵌入模式出現）── */
 .none{color:var(--dim);font-size:calc(13.5px * var(--fz));padding:6px 0}
+.emb-only{display:none}
+html.emb .emb-only{display:block}
 .pill{margin-left:auto;font-size:calc(12px * var(--fz));font-weight:700;border-radius:999px;padding:4px 11px;color:#fff;white-space:nowrap}
-.ovnums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
-.ovnums>div{background:var(--head);border-radius:10px;padding:9px 4px;text-align:center}
-.ovnums b{display:block;font-size:calc(21px * var(--fz));line-height:1.25}
-.ovnums span{font-size:calc(11px * var(--fz));color:var(--dim)}
+/* 工具列：左門市篩選、右權限說明（原本頁頂灰字搬來這裡） */
+.trbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.trbar.hide{display:none}
+.trsp{flex:1 1 0;min-width:0}
+.trsel{position:relative;display:inline-flex;min-width:0;max-width:100%}
+.trsel::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border:solid var(--dim);border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.trsel select{appearance:none;-webkit-appearance:none;width:auto;max-width:100%;min-width:0;height:38px;padding:0 34px 0 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel);color:var(--ink);font-weight:600;font-size:calc(15px * var(--fz));cursor:pointer;text-overflow:ellipsis}
+.trsel select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.trperm{font-size:calc(13px * var(--fz));color:var(--dim);line-height:1.5}
+html.emb .card{border:0;border-radius:14px;box-shadow:var(--shadow);margin-bottom:12px}
+html.emb h2{font-size:calc(16px * var(--fz));color:var(--ink);letter-spacing:0;margin:0}
+html.emb #admCard>h2,html.emb #catCard>h2{display:none}   /* 分頁名稱已由管理系統頁頂畫了，內頁不重複 */
+/* 上排四格 */
+html.emb #ovNumsCard,html.emb #ovCard{padding:0;overflow:hidden}
+.ovnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+.ovnums>div{padding:14px 18px;border-left:1px solid var(--head);min-width:0}
+.ovnums>div:first-child{border-left:0}
+.ovnums .k{display:block;font-size:calc(13px * var(--fz));color:var(--dim)}
+.ovnums .ks{display:none}
+.ovnums b{display:block;font-size:calc(22px * var(--fz));line-height:1.3;font-variant-numeric:tabular-nums}
 .ovnums>div.hot b{color:var(--danger)}
-/* 兩行式：第一行單號＋標籤、第二行「A → B」＋金額（一行塞四樣東西會把調入方擠掉） */
-.ovrow{display:block;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.ovrow:last-child{border-bottom:0}
-.ovrow .l1{display:flex;gap:8px;align-items:center}
-.ovrow .l2{display:flex;gap:8px;align-items:baseline;margin-top:2px}
-.ovrow .no{font-weight:600;font-size:calc(13px * var(--fz))}
-.ovrow .way{color:var(--dim);font-size:calc(12.5px * var(--fz));flex:1;min-width:0}
-.ovrow .amt{font-size:calc(12.5px * var(--fz));color:var(--dim);white-space:nowrap}
-.ovnode{padding:11px 0;border-bottom:1px solid var(--line)}
-.ovnode:last-child{border-bottom:0}
-.ovnode .hd{font-weight:600;font-size:calc(14.5px * var(--fz))}
-.ovnode .sub{color:var(--dim);font-size:calc(12.5px * var(--fz));padding:3px 0 2px}
-.ovfeed{padding:8px 0;border-bottom:1px solid var(--line);font-size:calc(13px * var(--fz));cursor:pointer}
-.ovfeed:last-child{border-bottom:0}
+/* 左右兩欄：卡住的單（左）＋產生月報（右 380px） */
+.trcols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}
+html.emb .trcols>.card{min-width:0}
+.hd2{display:flex;align-items:center;gap:8px;padding:14px 18px 10px}
+.tgst{font-size:calc(12.5px * var(--fz));font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap;background:var(--head);color:var(--dim)}
+.tgst.r{background:#fdecea;color:var(--danger)}
+.tgst.w{background:#fff1dc;color:#b25e00}
+.tgst.gray:empty{display:none}
+.hd2 .lk{margin-left:auto;background:none;border:0;padding:0;color:var(--accent);font-weight:600;font-size:calc(14px * var(--fz));cursor:pointer}
+.hd2 .lk:hover{text-decoration:underline}
+.hd2 .lk:focus-visible,.ovrow:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#ovCard .msg{margin:0 18px 10px}
+/* 卡住的單：每張一列（單號＋標籤／A → B・金額／流程小標籤） */
+.ovrow{display:block;padding:12px 18px;border-top:1px solid var(--head);cursor:pointer}
+.ovrow:hover{background:var(--bg)}
+.ovrow .l1{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.ovrow .no{font-weight:600;font-size:calc(15px * var(--fz));overflow-wrap:anywhere}
+.ovrow .l2{margin-top:2px;color:var(--dim);font-size:calc(13px * var(--fz));overflow-wrap:anywhere}
+.ovrow .fl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:calc(13px * var(--fz));color:var(--dim)}
+.ovrow .fl i{font-style:normal;border-radius:6px;padding:1px 8px;background:var(--head);color:var(--dim)}
+.ovrow .fl i.done{background:#e6f4ea;color:#1e7a3c}
+.ovrow .fl i.now{background:#fdecea;color:var(--danger);font-weight:600}
+#ovStuck .none,#ovFeed .none{padding:12px 18px}
+.ovfeedh{padding:10px 18px 6px;border-top:1px solid var(--head);font-size:calc(13px * var(--fz));font-weight:700;color:var(--dim)}
+.ovfeed{padding:8px 18px;border-top:1px solid var(--head);font-size:calc(13px * var(--fz));cursor:pointer}
+.ovfeed:hover{background:var(--bg)}
 .ovfeed .t{color:var(--dim);font-size:calc(12px * var(--fz))}
+#ovFeed>.btns{margin:0;padding:8px 18px 14px}
+#ovFeed>.none{border-top:1px solid var(--head);margin:0;padding:12px 18px;font-size:calc(13px * var(--fz))}
+/* 產生月報卡 */
+html.emb #rptCard{padding:0 18px 16px}
+html.emb #rptCard>h2{padding:14px 0 12px}
+html.emb #rptCard .row{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+html.emb #rptCard .row>div{min-width:0}
+html.emb #rptCard .row>div:last-child{grid-column:1/-1}
+html.emb #rptCard input,html.emb #rptCard select{height:40px;background:var(--panel);border-radius:10px}
+html.emb #rptCard select{appearance:none;-webkit-appearance:none;padding-right:34px;text-overflow:ellipsis;
+  background:var(--panel) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 13px center}
+html.emb #gen{width:100%;height:42px;border-radius:10px}
+html.emb #rptCard .note{margin:12px 0 0;font-size:calc(13px * var(--fz))}
+#rptOut{padding:4px 18px 18px}
+#rptOut #rpt h3:first-child{margin-top:14px}
+@media (max-width:860px){
+  html.emb body{padding-left:12px;padding-right:12px}
+  .trcols{grid-template-columns:minmax(0,1fr)}
+  .ovnums{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ovnums>div{padding:10px 12px}
+  .ovnums>div.desk{display:none}
+  .ovnums>div:nth-child(2){border-left:0}
+  .ovnums .kl{display:none}
+  .ovnums .ks{display:inline}
+  .ovnums b{font-size:calc(17px * var(--fz))}
+  .ovrow{padding:12px 14px}
+  .hd2,.ovfeedh,.ovfeed,#ovStuck .none,#ovFeed .none{padding-left:14px;padding-right:14px}
+  #ovFeed>.btns{padding-left:14px}
+  #ovCard .msg{margin-left:14px;margin-right:14px}
+  .trbar{gap:8px}
+  .trsel{flex:1 1 130px}
+  .trsel select{width:100%}
+  .trsp{display:none}
+  .trperm{flex:1 1 100%}
+  html.emb #rptCard .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 /* 單據唯讀明細彈窗（寬版） */
 .pop .box.wide{max-width:680px;max-height:86vh;overflow:auto}
 /* 嵌入時 iframe 比手機螢幕高，置中會把關閉鈕推到螢幕外：改靠上、矮一點 */
@@ -187,7 +254,27 @@ a.flow{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:
     <p class="note">如忘記密碼，請洽詢 EASON。</p>
   </div>
 
-  <!-- 月報 -->
+  <!-- 嵌入工具列（2026-12-22 調撥總覽改版；非嵌入時啟動程式會把整塊移除）：左邊門市篩選、右邊權限說明 -->
+  <div class="trbar hide" id="trBar">
+    <span class="trsel"><select id="trNode" aria-label="只看這家門市的卡住的單"><option value="">全部門市</option></select></span>
+    <span class="trsp"></span>
+    <span class="trperm" id="trPerm">調撥資料只有被開通「調撥管理」權限的人看得到；所有修改都會記錄是誰做的。</span>
+  </div>
+
+  <div id="trHome">
+  <!-- 總覽上排四格（只在嵌入模式出現；非嵌入時整塊移除） -->
+  <div class="card hide" id="ovNumsCard"><div class="ovnums" id="ovNums"></div></div>
+
+  <div class="trcols">
+  <!-- 卡住的單＋今日動態（只在嵌入模式用；非嵌入時啟動程式會把整塊移除） -->
+  <div class="card hide" id="ovCard">
+    <div class="hd2"><h2>卡住的單</h2><span class="tgst gray" id="ovCount"></span><button class="lk" id="ovRefresh">重新整理</button></div>
+    <div class="msg" id="ovMsg"></div>
+    <div id="ovStuck"><div class="none">載入中…</div></div>
+    <div id="ovFeed"></div>
+  </div>
+
+  <!-- 月報（嵌入時標題改「產生月報」、按鈕文字隨年月變，id 都不變） -->
   <div class="card hide" id="rptCard">
     <h2>月報（給會計對帳）</h2>
     <div class="row">
@@ -196,22 +283,13 @@ a.flow{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:
       <div style="flex:0"><button id="gen">產生月報</button></div>
     </div>
     <div class="msg" id="rmsg"></div>
+    <p class="note emb-only">月報只算已簽收的單，卡住的單不會算進去。</p>
     <div id="rpt"></div>
   </div>
+  </div>
 
-  <!-- 卡關總覽（只在嵌入模式用；非嵌入時啟動程式會把整塊移除） -->
-  <div class="card hide" id="ovCard">
-    <h2>卡關總覽（全門市，唯讀）</h2>
-    <div class="ovnums" id="ovNums"></div>
-    <div class="msg" id="ovMsg"></div>
-    <div class="btns"><button class="line" id="ovRefresh">重新整理</button></div>
-    <h3>逾期未簽收</h3>
-    <div id="ovOverdue"><div class="none">載入中…</div></div>
-    <h3>各門市卡關</h3>
-    <div id="ovStuck"></div>
-    <h3>今日動態</h3>
-    <div id="ovFeed"></div>
-    <p class="note">點任何一列可看這張單的唯讀明細。逾期天數是後端算的，這裡不另外計算。</p>
+  <!-- 產生後的月報（嵌入時啟動程式把 #rpt 搬到這裡，寬版顯示；非嵌入時整塊移除，#rpt 留在月報卡裡） -->
+  <div class="card hide" id="rptOut"></div>
   </div>
   <div class="msg" id="embErr"></div>
 
@@ -550,6 +628,7 @@ function paintReport() {
     <b>全部明細一列一個品項</b>（單號／狀態／日期／調出調入門市／打包人／簽收人／品項／類別／規格／單位／單價／數量／小計），
     品牌分頁收的是「調出或調入其中一方是這個品牌」的列。彙總的「↳ 調出至」子列在彙總分頁裡看得到。</p>`;
   $('dlx').onclick = downloadXlsx;
+  const out = $('rptOut'); if (out) out.classList.remove('hide');   // 嵌入時月報在下方寬版區塊；獨立網址沒有這塊
   $('rpt').querySelectorAll('a.flow').forEach((a) => { a.onclick = () => showFlow(a.dataset.node); });
   $('rpt').querySelectorAll('a.cell').forEach((a) => {
     a.onclick = () => showCell(a.dataset.from, a.dataset.to);
@@ -875,61 +954,77 @@ async function adm(payload, okText, done, msgEl) {
 }
 
 // ── 嵌入模式：切卡片 ──────────────────────────────────
+// 2026-12-22：「月報」與「卡關總覽」合成一個「總覽」分頁（代碼仍叫 report）。舊的 overview 當 report 的別名：
+// 母頁舊版仍會送 p:'overview'，舊連結也會落到這裡，兩種送法畫面都一樣。
 let CUR_CARD = 'report';
 function showCard(p) {
-  CUR_CARD = ({ report: 1, memory: 1, overview: 1, cats: 1 })[p] ? p : 'report';
-  $('rptCard').classList.toggle('hide', CUR_CARD !== 'report');
+  CUR_CARD = ({ report: 'report', overview: 'report', memory: 'memory', cats: 'cats' })[p] || 'report';
+  const home = CUR_CARD === 'report';
+  ['trBar', 'ovNumsCard', 'ovCard', 'rptCard'].forEach((id) => $(id).classList.toggle('hide', !home));
+  $('rptOut').classList.toggle('hide', !home || !RPT);
   $('admCard').classList.toggle('hide', CUR_CARD !== 'memory');
-  $('ovCard').classList.toggle('hide', CUR_CARD !== 'overview');
   $('catCard').classList.toggle('hide', CUR_CARD !== 'cats');
-  if (!ADM) { ['rptCard', 'admCard', 'ovCard', 'catCard'].forEach((id) => $(id).classList.add('hide')); return; }   // 還沒解鎖
-  if (CUR_CARD === 'overview') loadOverview();
+  if (!ADM) { ['trBar', 'ovNumsCard', 'ovCard', 'rptCard', 'rptOut', 'admCard', 'catCard'].forEach((id) => $(id).classList.add('hide')); return; }   // 還沒解鎖
+  if (home) loadOverview();
 }
 
-// ── 卡關總覽（從門市版 index.html 搬來，唯讀）──────────────
+// ── 總覽：卡住的單（唯讀）──────────────────────────────
 const money = (n) => (Math.round(n * 100) / 100).toLocaleString('zh-TW');
+let OV = null;   // 最近一次 adminOverview 的回傳；工具列的門市篩選只在這份資料上過濾，不再打後端
 /**
- * 三塊：逾期未簽收／各門市卡關／今日動態。資料全來自後端 adminOverview 一支 API——
- * 前端不自己算，尤其逾期天數（當天到期不算逾期，後端與門市端同一條規則）。
+ * 資料全來自後端 adminOverview 一支 API——前端不自己算，尤其逾期天數（當天到期不算逾期，後端與門市端同一條規則）。
+ * 畫面三塊：上排四格數字、卡住的單（每張只出現一次）、今日動態。
  */
 async function loadOverview() {
   const msg = $('ovMsg');
   msg.className = 'msg';
   msg.textContent = '';
-  $('ovOverdue').innerHTML = '<div class="none">載入中…</div>';
-  $('ovStuck').innerHTML = ''; $('ovFeed').innerHTML = '';
+  $('ovStuck').innerHTML = '<div class="none">載入中…</div>';
+  $('ovFeed').innerHTML = '';
   let res;
   try { res = await post('adminOverview', {}); }
   catch (_) { res = { ok: false, error: '連不到後端，檢查一下網路。' }; }
   if (!res.ok) {
     msg.className = 'msg err';
     msg.textContent = res.error || '讀不到總覽。';
-    $('ovOverdue').innerHTML = '';
+    $('ovStuck').innerHTML = '';
     return;
   }
   renderOverview(res.data);
 }
 
-function ovRow(x, tag) {
-  const late = x['逾期天數'] > 0
-    ? `<span class="pill" style="background:var(--danger)">${tag ? esc(tag) + '・' : ''}逾期 ${x['逾期天數']} 天</span>` : '';
-  return `<div class="ovrow" data-no="${esc(x['單號'])}">
-    <div class="l1"><span class="no">${esc(x['單號'])}</span>${late}</div>
-    <div class="l2"><span class="way">${esc(x['調出簡稱'])} → ${esc(x['調入簡稱'])}</span>
-      <span class="amt">$${money(x['應撥總額'] || 0)}</span></div></div>`;
+/**
+ * 卡住的單＝每個節點的「開了沒出貨」＋「出了沒簽收」，依單號去重（一張單只在它的調出方那一格出現，
+ * 逾期清單與「等這家簽收」清單是同一批單的另一種看法，所以不再另列，不會重複三次）。
+ * 排序照後端 sortSlim：逾期久的在前，其次調撥日期新到舊。
+ */
+function stuckDocs(d) {
+  const seen = new Set(), out = [];
+  (d.nodes || []).forEach((n) => (n['草稿未出貨'] || []).concat(n['已出貨未簽收'] || []).forEach((x) => {
+    const no = String(x['單號']);
+    if (!seen.has(no)) { seen.add(no); out.push(x); }
+  }));
+  out.sort((a, b) => (b['逾期天數'] || 0) - (a['逾期天數'] || 0)
+    || (a['調撥日期'] === b['調撥日期'] ? (a['單號'] < b['單號'] ? 1 : -1) : (a['調撥日期'] < b['調撥日期'] ? 1 : -1)));
+  return out;
 }
 
-function ovNodeBlock(n) {
-  const bits = [];
-  if (n['草稿未出貨'].length) bits.push(`開了還沒出貨 ${n['草稿未出貨'].length} 張`);
-  if (n['已出貨未簽收'].length) bits.push(`出了對方還沒簽收 ${n['已出貨未簽收'].length} 張`);
-  // 逾期張數是掛在「調入方」頭上的（＝該簽收卻還沒簽），跟上面兩項的角度不同
-  if (n['逾期張數']) bits.push(`<b style="color:var(--danger)">等這家簽收而逾期 ${n['逾期張數']} 張</b>`);
-  // 只欠簽收的門市也要列得出單，不然只剩一行字、點不進任何單據
-  const waiting = (n['等它簽收逾期'] || []).map((x) => ovRow(x, '待簽')).join('');
-  const rows = n['草稿未出貨'].concat(n['已出貨未簽收']).map((x) => ovRow(x)).join('');
-  return `<div class="ovnode"><div class="hd">${esc(n['簡稱'])}</div>
-    <div class="sub">${bits.join('・')}</div>${waiting}${rows}</div>`;
+function ovRow(x, today) {
+  const days = x['逾期天數'] || 0;
+  const shipped = String(x['狀態']) === '已出貨';
+  // 狀態標籤：逾期天數是後端算的；「今天到期」＝已出貨、預計到貨日就是後端回的 today（當天到期不算逾期）
+  const tag = days > 0 ? `<span class="tgst r">逾期 ${days} 天</span>`
+    : (shipped && today && String(x['預計到貨日']) === String(today) ? '<span class="tgst w">今天到期</span>' : '');
+  const from = esc(x['調出簡稱']), to = esc(x['調入簡稱']);
+  // 流程只有三步：開單（一定做過）→ 調出方出貨 → 調入方簽收；草稿卡在出貨、已出貨卡在簽收（紅色）
+  const step = (label, st) => `<i class="${st}">${st === 'done' ? '✓ ' : ''}${label}${st === 'now' ? '（卡在這）' : ''}</i>`;
+  const flow = [step('開單', 'done'),
+    step(from + '出貨', shipped ? 'done' : 'now'),
+    step(to + '簽收', shipped ? 'now' : '')].join('<span aria-hidden="true">→</span>');
+  return `<div class="ovrow" data-no="${esc(x['單號'])}" role="button" tabindex="0" title="點開看這張單的唯讀明細">
+    <div class="l1"><span class="no">${esc(x['單號'])}</span>${tag}</div>
+    <div class="l2">${from} → ${to}・$${money(x['應撥總額'] || 0)}</div>
+    <div class="fl">${flow}</div></div>`;
 }
 
 function ovFeedRow(f) {
@@ -944,38 +1039,42 @@ function ovFeedRow(f) {
 }
 
 function renderOverview(d) {
+  OV = d;
   const t = d.totals || {};
+  // 手機只留三格（沒簽收、逾期、今天異動）：第一格標 desk，手機版藏起來
   $('ovNums').innerHTML = [
-    ['開了沒出貨', t['草稿未出貨'], false],
-    ['出了沒簽收', t['已出貨未簽收'], false],
-    ['逾期', t['逾期'], (t['逾期'] || 0) > 0],
-    ['今日異動', t['今日異動'], false]
-  ].map((x) => `<div class="${x[2] ? 'hot' : ''}"><b>${x[1] || 0}</b><span>${x[0]}</span></div>`).join('');
-
-  const ovd = d.overdue || [];
-  // ⚠️ 一律包箭頭函式：直接 .map(ovRow) 會把陣列 index 當第二個參數（tag）傳進去
-  $('ovOverdue').innerHTML = ovd.length ? ovd.map((x) => ovRow(x)).join('')
-    : '<div class="none">目前沒有逾期的單。</div>';
-
-  // 卡關看板只列真的有卡住的門市；逾期張數也算（只欠簽收的那家正是最該催的）
-  const stuck = (d.nodes || []).filter((n) =>
-    n['草稿未出貨'].length || n['已出貨未簽收'].length || n['逾期張數']);
-  $('ovStuck').innerHTML = stuck.length ? stuck.map((n) => ovNodeBlock(n)).join('')
-    : '<div class="none">十一個節點都沒有卡住的單。</div>';
+    ['開了沒出貨', '開了沒出貨', t['草稿未出貨'], false, true],
+    ['出了沒簽收', '沒簽收', t['已出貨未簽收'], false, false],
+    ['逾期', '逾期', t['逾期'], (t['逾期'] || 0) > 0, false],
+    ['今天異動', '今天異動', t['今日異動'], false, false]
+  ].map((x) => `<div class="${(x[3] ? 'hot ' : '') + (x[4] ? 'desk' : '')}"><span class="k"><span class="kl">${x[0]}</span><span class="ks">${x[1]}</span></span><b>${x[2] || 0}</b></div>`).join('');
+  paintStuck();
 
   const feed = d.feed || [];
   const FEED_SHOW = 10;
   if (!feed.length) {
-    $('ovFeed').innerHTML = '<div class="none">今天還沒有人動過任何單據。</div>';
+    $('ovFeed').innerHTML = '<div class="none">今天還沒有人動過任何單據。</div>';   // 沒有動態就縮成一行灰字
   } else {
     const head = feed.slice(0, FEED_SHOW).map((f) => ovFeedRow(f)).join('');
     const more = feed.length > FEED_SHOW
       ? `<div class="btns"><button class="line" id="ovFeedMore">顯示其餘 ${feed.length - FEED_SHOW} 筆</button></div>`
       : '';
-    $('ovFeed').innerHTML = head + more;
+    $('ovFeed').innerHTML = '<div class="ovfeedh">今日動態</div>' + head + more;
     const btn = $('ovFeedMore');
-    if (btn) btn.onclick = () => { $('ovFeed').innerHTML = feed.map((f) => ovFeedRow(f)).join(''); };
+    if (btn) btn.onclick = () => { $('ovFeed').innerHTML = '<div class="ovfeedh">今日動態</div>' + feed.map((f) => ovFeedRow(f)).join(''); };
   }
+}
+
+/** 畫「卡住的單」清單；工具列選了門市就只留調出或調入是那一家的單（純前端過濾，單與數字都來自同一份 adminOverview） */
+function paintStuck() {
+  if (!OV) return;
+  const node = $('trNode').value;
+  const list = stuckDocs(OV).filter((x) => !node || x['調出方'] === node || x['調入方'] === node);
+  const cnt = $('ovCount');
+  cnt.textContent = list.length + ' 張';
+  cnt.className = 'tgst ' + (list.some((x) => (x['逾期天數'] || 0) > 0) ? 'r' : 'gray');
+  $('ovStuck').innerHTML = list.length ? list.map((x) => ovRow(x, OV.today)).join('')
+    : `<div class="none">${node ? '這家門市目前沒有卡住的單。' : '目前沒有卡住的單。'}</div>`;
 }
 
 /** 點總覽任何一列 → 用 #pop 彈窗顯示單據唯讀明細（getDoc）。沒有任何動作鈕。 */
@@ -1023,6 +1122,24 @@ $('ovCard').addEventListener('click', (e) => {
   if (row && row.dataset.no) showDocPop(row.dataset.no);
 });
 $('ovRefresh').onclick = () => loadOverview();
+$('trNode').onchange = () => paintStuck();
+// 卡住的單的列是 role=button：鍵盤 Enter／空白鍵也能開明細
+$('ovCard').addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('ovrow')) { e.preventDefault(); e.target.click(); }
+});
+
+// ── 嵌入版面（只在 EMBED 才會被呼叫；獨立網址不經過這裡）──────────────
+/** 產生月報的按鈕文字隨年月變：「產生 12 月月報」；沒選年月時回到「產生月報」。按鈕 id 與點下去做的事都不變 */
+function genLabel() {
+  const m = /^\d{4}-(\d{2})$/.exec($('ym').value || '');
+  $('gen').textContent = m ? '產生 ' + Number(m[1]) + ' 月月報' : '產生月報';
+}
+function embedLayout() {
+  $('rptCard').querySelector('h2').textContent = '產生月報';          // 月報卡在總覽裡的標題
+  $('rptOut').appendChild($('rpt'));                                  // 產生後的月報顯示在下方寬版區塊（畫法不變）
+  $('ym').addEventListener('input', genLabel);
+  $('ym').addEventListener('change', genLabel);
+}
 
 // ── 啟動 ──────────────────────────────────────────────
 (async function boot() {
@@ -1033,6 +1150,10 @@ $('ovRefresh').onclick = () => loadOverview();
       NODES.map((n) => `<option value="${esc(n.name)}">${esc(n.short)}</option>`).join('');
     $('ym').value = String(b.data.today).slice(0, 7);
     REASONS = b.data.reasons || [];
+    if (EMBED) {
+      $('trNode').innerHTML = '<option value="">全部門市</option>' + NODES.map((n) => `<option value="${esc(n.name)}">${esc(n.short)}</option>`).join('');
+      genLabel();
+    }
   }
 })();
 
@@ -1040,9 +1161,9 @@ $('ovRefresh').onclick = () => loadOverview();
 // 非嵌入：卡關總覽整塊移除（#ovCard 不存在於頁面上）。
 // 嵌入：不問密碼，直接呼叫 adminData 進入解鎖後狀態（密碼由母頁／mini 代帶，PIN 維持空字串）。
 if (!EMBED) {
-  const ov = $('ovCard'); if (ov) ov.remove();
-  const ee = $('embErr'); if (ee) ee.remove();
+  ['ovCard', 'ovNumsCard', 'trBar', 'rptOut', 'embErr'].forEach((id) => { const el = $(id); if (el) el.remove(); });
 } else {
+  embedLayout();
   (async function embedStart() {
     const res = await post('adminData', {});
     if (!res.ok) {
