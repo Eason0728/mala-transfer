@@ -407,14 +407,61 @@ window.addEventListener('message', (e) => {
   }
 });
 
+/**
+ * 搬家／維護中的回應（調撥正本從 Google 搬到 Mac mini，設計稿 B1）：
+ *  - 舊端凍結後回 {ok:false, error:'MOVED'}（沒有 code）＝這個頁面是舊版、後端已經換了：
+ *    一次性帶 ?r=<時間> 重新載入（直連網址才需要；嵌入管理系統時後端網址由管理系統設定，重載這個頁面沒有用，只顯示訊息）（2 分鐘內最多一次，防無限重整；網址的 r 也算一次，儲存被擋時照樣有效），
+ *    畫面先顯示「系統剛更新，正在重新載入」。
+ *  - mini 唯讀（升格前的鏡像模式 MIRROR_READONLY、或回退時的 READONLY，兩者都沒有 code）＝維護中，不重載。
+ *  - 有 code 的錯誤一律不動：總部管理唯讀帳號的 READONLY 是有 code 的業務錯誤（Code.gs），訊息照舊。
+ */
+const RELOAD_GAP_MS = 120000;
+const K_RELOAD = 'mala_transfer_reload_at';
+let reloadQueued = false;
+function lastReloadAt() {
+  const now = Date.now();
+  let t = 0;
+  try { const r = Number(new URL(location.href).searchParams.get('r')); if (r > 0 && r <= now + 60000) t = r; } catch (_) { /* 網址解析失敗當沒有 */ }
+  try { const s = Number(sessionStorage.getItem(K_RELOAD)); if (s > t && s <= now + 60000) t = s; } catch (_) { /* 擋了就只看網址 */ }
+  return t;
+}
+function reloadFresh() {
+  if (reloadQueued) return;
+  reloadQueued = true;
+  setTimeout(() => {
+    const now = Date.now();
+    try { sessionStorage.setItem(K_RELOAD, String(now)); } catch (_) { /* 存不了就靠網址的 r */ }
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('r', String(now));
+      location.replace(u.href);
+    } catch (_) { location.reload(); }
+  }, 1500);
+}
+function cutoverNotice(out) {
+  if (!out || out.ok !== false || out.code || typeof out.error !== 'string') return out;
+  if (out.error === 'MOVED') {
+    if (EMBED) return { ok: false, code: 'MOVED', error: '調撥系統更新中，這次沒有送出，請幾分鐘後重新整理管理系統頁面，然後再按一次。' };
+    if (Date.now() - lastReloadAt() > RELOAD_GAP_MS) {
+      reloadFresh();
+      return { ok: false, code: 'MOVED', error: '系統剛更新，正在重新載入，這次沒有送出，載入後請再按一次。' };
+    }
+    return { ok: false, code: 'MOVED', error: '調撥系統更新中，這次沒有送出，請幾分鐘後把網頁整個關掉再開，然後再按一次。' };
+  }
+  if (out.error === 'READONLY' || out.error === 'MIRROR_READONLY') {
+    return { ok: false, code: out.error, error: '系統維護中，這次沒有送出，請稍後再按一次。' };
+  }
+  return out;
+}
+
 async function post(action, payload) {
-  if (EMBED) return embedPost(action, payload);
+  if (EMBED) return cutoverNotice(await embedPost(action, payload));
   const body = JSON.stringify({ action, payload });
-  if (window.__LOCAL_BACKEND__) return JSON.parse(window.__LOCAL_BACKEND__(body));
+  if (window.__LOCAL_BACKEND__) return cutoverNotice(JSON.parse(window.__LOCAL_BACKEND__(body)));
   const r = await fetch(API, {
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body
   });
-  return r.json();
+  return cutoverNotice(await r.json());
 }
 function show(el, kind, text) { el.className = 'msg ' + kind; el.textContent = text; }
 

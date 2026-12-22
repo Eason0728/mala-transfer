@@ -604,6 +604,52 @@ const isAdmin = () => ((auth() || {}).node === ADMIN_NODE);
  * 沒登入就什麼都不帶——後端該擋的自己會擋。少一份名單就少一個「新增 API 忘了加進去」的坑。
  */
 
+/**
+ * 搬家／維護中的回應（調撥正本從 Google 搬到 Mac mini，設計稿 B1）：
+ *  - 舊端凍結後回 {ok:false, error:'MOVED'}（沒有 code）＝這個頁面是舊版、後端已經換了：
+ *    一次性帶 ?r=<時間> 重新載入（2 分鐘內最多一次，防無限重整；網址的 r 也算一次，儲存被擋時照樣有效），
+ *    畫面先顯示「系統剛更新，正在重新載入」，載入時間留 1.5 秒給呼叫端把填到一半的草稿存起來。
+ *  - mini 唯讀（升格前的鏡像模式 MIRROR_READONLY、或回退時的 READONLY，兩者都沒有 code）＝維護中，不重載。
+ *  - 有 code 的錯誤一律不動：總部管理唯讀帳號的 READONLY 是有 code 的業務錯誤（Code.gs），訊息照舊。
+ */
+const RELOAD_GAP_MS = 120000;
+const K_RELOAD = 'mala_transfer_reload_at';
+let reloadQueued = false;
+function lastReloadAt() {
+  const now = Date.now();
+  let t = 0;
+  try { const r = Number(new URL(location.href).searchParams.get('r')); if (r > 0 && r <= now + 60000) t = r; } catch (_) { /* 網址解析失敗當沒有 */ }
+  try { const s = Number(sessionStorage.getItem(K_RELOAD)); if (s > t && s <= now + 60000) t = s; } catch (_) { /* 擋了就只看網址 */ }
+  return t;
+}
+function reloadFresh() {
+  if (reloadQueued) return;
+  reloadQueued = true;
+  setTimeout(() => {
+    const now = Date.now();
+    try { sessionStorage.setItem(K_RELOAD, String(now)); } catch (_) { /* 存不了就靠網址的 r */ }
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('r', String(now));
+      location.replace(u.href);
+    } catch (_) { location.reload(); }
+  }, 1500);
+}
+function cutoverNotice(out) {
+  if (!out || out.ok !== false || out.code || typeof out.error !== 'string') return out;
+  if (out.error === 'MOVED') {
+    if (Date.now() - lastReloadAt() > RELOAD_GAP_MS) {
+      reloadFresh();
+      return { ok: false, code: 'MOVED', error: '系統剛更新，正在重新載入，這次沒有送出，載入後請再按一次。' };
+    }
+    return { ok: false, code: 'MOVED', error: '調撥系統更新中，這次沒有送出，請幾分鐘後把網頁整個關掉再開，然後再按一次。' };
+  }
+  if (out.error === 'READONLY' || out.error === 'MIRROR_READONLY') {
+    return { ok: false, code: out.error, error: '系統維護中，這次沒有送出，請稍後再按一次。' };
+  }
+  return out;
+}
+
 async function post(action, payload) {
   const a = auth();
   const p = a ? Object.assign({}, payload, { token: a.token }) : payload;
@@ -621,6 +667,7 @@ async function post(action, payload) {
     });
     out = await r.json();
   }
+  out = cutoverNotice(out);
   // 登入失效（例如 Eason 換了 token_secret）或根本沒登入 → 回登入畫面，但**草稿絕不清掉**
   if (out && out.ok === false && out.code === 'UNAUTHORIZED') {
     clearAuth();
