@@ -1278,7 +1278,7 @@ function renderDoc() {
       const opts = REASONS.map((r) => `<option value="${r.code}">${esc(r.name)}</option>`).join('');
       edit = `<div class="rowin">
         <div><label>實際簽收數量</label>
-          <input class="rq" data-idx="${idx}" type="number" inputmode="decimal" min="0" step="0.01"
+          <input class="rq" data-idx="${idx}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="必填（沒收到填 0）"
                  value="${got === '' || got === null ? '' : got}"></div>
         <div><label>差異原因</label>
           <select class="rr" data-idx="${idx}"><option value="">正常</option>${opts}<option value="OTHER">其他（自己打）</option></select></div>
@@ -1407,6 +1407,30 @@ async function act(kind, extra) {
   const no = DOC.doc['單號'];
   const who = me().name || '';
   if (!who) { dsay('err', '請先到「店別」設定你的名字，紀錄要記是誰做的。'); return; }
+
+  // 實收數量漏填：先在這裡擋、把空的欄位標紅（後端也會擋，回「請填實收數量」）。
+  // 不然漏填會被當成 0，畫面只跳「差異原因必填」，照訊息選了原因就變成「一個都沒收到」。
+  // 真的沒收到要明確填 0。修改（amend）只看「原本有填、現在被清空」的列，本來就空的列不送、不算漏填。
+  if (kind === 'receive' || kind === 'amend') {
+    const qIns = [...document.querySelectorAll('#p-doc .rq')];
+    qIns.forEach((i) => i.classList.remove('bad'));
+    const miss = qIns.filter((i) => {
+      if (String(i.value).trim() !== '') return false;
+      if (kind === 'receive') return true;
+      const it = DOC.items.find((x) => String(x['列序']) === i.dataset.idx);
+      return !!it && it['實收數量'] !== '' && it['實收數量'] !== null;
+    });
+    if (miss.length) {
+      miss.forEach((i) => { i.classList.add('bad'); i.addEventListener('input', () => i.classList.remove('bad'), { once: true }); });
+      const names = miss.map((i) => {
+        const it = DOC.items.find((x) => String(x['列序']) === i.dataset.idx);
+        return it ? `「${it['品項名稱']}」` : '第 ' + i.dataset.idx + ' 列';
+      });
+      dsay('err', `請填實收數量：${names.join('、')}（沒收到請填 0）`);
+      miss[0].focus();
+      return;
+    }
+  }
 
   // 這一頁上所有動作鈕一起鎖：出貨到一半又按刪除會做出兩件事
   const btns = [...document.querySelectorAll('#p-doc .acts .btn')];
