@@ -1193,12 +1193,16 @@ function embedLayout() {
   const b = await post('bootstrap', {});
   if (b.ok) {
     NODES = b.data.nodes;
+    // 只排下拉選項（總部→央廚→各品牌由北到南），NODES 不動；沒列到的排最後。順序正本：dzy modules/staff-shared/unit-order.js
+    const UO = ['中央廚房', '墨竹亭內湖瑞光店', '墨竹亭台北行天宮店', '墨竹亭台北六張犁店', '墨竹亭新竹光復店', '墨竹亭新竹金山店', '墨竹亭台中文心店', '墨竹亭台中美村店', '小辛辣光復店', '一悟燒肉竹北店', '一悟燒肉金山店'];
+    const ur = (n) => { const i = UO.indexOf(n.name); return i < 0 ? UO.length : i; };
+    const NS = NODES.slice().sort((a, b) => ur(a) - ur(b));
     $('node').innerHTML = '<option value="">全部門市</option>' +
-      NODES.map((n) => `<option value="${esc(n.name)}">${esc(n.short)}</option>`).join('');
+      NS.map((n) => `<option value="${esc(n.name)}">${esc(n.short)}</option>`).join('');
     $('ym').value = String(b.data.today).slice(0, 7);
     REASONS = b.data.reasons || [];
     if (EMBED) {
-      $('trNode').innerHTML = '<option value="">全部門市</option>' + NODES.map((n) => `<option value="${esc(n.name)}">${esc(n.short)}</option>`).join('');
+      $('trNode').innerHTML = '<option value="">全部門市</option>' + NS.map((n) => `<option value="${esc(n.name)}">${esc(n.short)}</option>`).join('');
       genLabel();
     }
   }
